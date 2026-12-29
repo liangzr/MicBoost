@@ -1,0 +1,30 @@
+name: Bug report
+description: Something does not work or sounds wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Steps to reproduce help most. Recordings are public here, so only attach ones you are happy to share.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: MicBoost and macOS version
+      placeholder: MicBoost 1.0, macOS 26.5
+    validations:
+      required: true
+  - type: input
+    id: devices
+    attributes:
+      label: Microphone, and speaker or headphones
+      placeholder: USB microphone, Bluetooth speaker
+    validations:
+      required: true
+  - type: input
+    id: settings
+    attributes:
+      label: What the MicBoost menu shows
+      placeholder: "Boost +18 dB, In -30 dB, Out -12 dB, noise reduction on, echo cancellation off"

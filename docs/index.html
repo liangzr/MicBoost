@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MicBoost: sit back and still be heard</title>
+<meta name="description" content="A small open source Mac app that makes a distant microphone loud and clear in meetings, removes noise and stops callers hearing themselves.">
+<meta name="theme-color" content="#19b79b">
+<link rel="canonical" href="https://liangzr.github.io/MicBoost/">
+<link rel="icon" type="image/png" href="icon.png">
+<meta property="og:title" content="MicBoost">
+<meta property="og:description" content="Sit back from your microphone. Callers still hear you loud and clear.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://liangzr.github.io/MicBoost/">
+<meta property="og:image" content="https://liangzr.github.io/MicBoost/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root {
+  --teal: #0c7a6d; --deep: #06433d; --ink: #062f2b; --cream: #fff8e7; --yellow: #ffd23f; --coral: #ff8f7a;
+  --edge: clamp(20px, 5vw, 80px);
+  color-scheme: light;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--cream); color: var(--ink); overflow-x: clip; font: 400 18px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-underline-offset: .18em; }
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 4px; border-radius: 8px; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+h1 { font-size: clamp(38px, 4.7vw, 76px); line-height: 1; letter-spacing: -.04em; font-weight: 800; text-wrap: balance; max-width: 12em; }
+h2 { font-size: clamp(32px, 4.6vw, 60px); line-height: 1.04; letter-spacing: -.035em; font-weight: 800; text-wrap: balance; }
+h3 { font-size: 22px; line-height: 1.25; letter-spacing: -.015em; }
+
+.hero { background: linear-gradient(165deg, #19b79b -20%, var(--teal) 35%, var(--deep)); color: var(--cream); }
+nav { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 34px); padding: 18px var(--edge); font-size: 16px; font-weight: 550; }
+nav a { text-decoration: none; padding: 8px 0; }
+nav a:hover { text-decoration: underline; }
+nav .home { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 19px; font-weight: 750; }
+.pitch { padding: clamp(28px, 5vh, 64px) var(--edge) 0; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 28px 5vw; }
+.get { display: inline-flex; align-items: center; min-height: 56px; padding: 0 28px; border-radius: 28px; background: var(--yellow); color: var(--ink); font-weight: 700; text-decoration: none; }
+.get:hover { background: #fff; }
+.pitch small { display: block; margin-top: 12px; font-size: 16px; }
+
+/* A desk seen from the side. Drag the person away from the microphone. */
+.scene { position: relative; margin-top: clamp(24px, 5vh, 56px); padding: 0 var(--edge); }
+.floor { position: relative; height: clamp(210px, 25vw, 300px); touch-action: pan-y; }
+.floor svg { position: absolute; bottom: 0; display: block; height: 100%; width: auto; overflow: visible; }
+.person { left: 0; cursor: grab; touch-action: none; will-change: transform; }
+.person.held { cursor: grabbing; }
+.gap { position: absolute; bottom: 24px; height: 2px; background: repeating-linear-gradient(90deg, var(--cream) 0 6px, transparent 6px 14px); opacity: .7; }
+.gap output { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); white-space: nowrap; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.board { background: var(--ink); color: var(--cream); padding: 28px var(--edge) clamp(40px, 5vw, 72px); }
+.board input[type=range] { width: 100%; height: 44px; margin: 0; accent-color: var(--yellow); display: block; }
+.waves { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 4vw; margin-top: 12px; }
+.waves h3 { font-size: 18px; }
+canvas { display: block; width: 100%; height: 170px; margin-top: 10px; }
+.switches { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.switches button { min-height: 48px; padding: 0 20px 0 14px; display: flex; align-items: center; gap: 12px; border: 2px solid var(--cream); border-radius: 24px; background: none; color: inherit; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+.switches i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; }
+.switches [aria-pressed=true] { background: var(--cream); color: var(--ink); }
+.switches [aria-pressed=true] i { background: var(--teal); border-color: var(--teal); }
+.say { margin-top: 20px; min-height: 3.2em; max-width: 44em; }
+.fine { font-size: 15px; opacity: .8; }
+
+.facts { padding: clamp(72px, 10vw, 150px) var(--edge); display: grid; grid-template-columns: 5fr 7fr; gap: 48px 6vw; }
+.facts h2 { position: sticky; top: 48px; align-self: start; }
+dt { font-size: clamp(22px, 2.1vw, 29px); line-height: 1.2; letter-spacing: -.02em; font-weight: 700; }
+dd { margin: 10px 0 48px; max-width: 36em; color: #35605a; }
+dd:last-child { margin-bottom: 0; }
+
+.install { background: var(--yellow); padding: clamp(72px, 10vw, 150px) var(--edge) 48px; }
+.install :focus-visible { outline-color: var(--ink); }
+.install img { display: block; margin: 0 0 20px -14px; }
+ol { list-style: none; counter-reset: step; margin: 52px 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px 3vw; }
+li { counter-increment: step; }
+li::before { content: counter(step); display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 18px; border-radius: 50%; background: var(--ink); color: var(--cream); font-size: 24px; font-weight: 700; }
+li p { margin-top: 8px; }
+.install .get { background: var(--ink); color: var(--cream); }
+.install .get:hover { background: #fff; color: var(--ink); }
+.src { margin-top: 18px; }
+footer { display: flex; flex-wrap: wrap; gap: 10px 32px; margin-top: clamp(72px, 9vw, 130px); font-size: 16px; }
+footer p { margin-right: auto; }
+
+@media (max-width: 960px) { ol { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) {
+  body { font-size: 17px; }
+  nav .opt { display: none; }
+  .waves, .facts { grid-template-columns: 1fr; }
+  .facts h2 { position: static; }
+  canvas { height: 120px; }
+}
+@media (max-width: 480px) { ol { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <nav aria-label="Main">
+    <a class="home" href="#top" id="top"><img src="icon.png" width="40" height="40" alt="">MicBoost</a>
+    <a class="opt" href="#facts">How it sounds</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/liangzr/MicBoost">GitHub</a>
+  </nav>
+  <div class="pitch">
+    <h1>Sit back. They still hear you.</h1>
+    <div>
+      <a class="get" href="https://github.com/liangzr/MicBoost/releases/latest/download/MicBoost.zip">Download for Mac</a>
+      <small>Free and open source. macOS 14.2+, Apple silicon.</small>
+    </div>
+  </div>
+  <div class="scene">
+    <div class="floor" id="floor">
+      <svg id="mic" viewBox="0 0 150 300" aria-hidden="true">
+        <g fill="none" stroke="#fff8e7" stroke-width="13" stroke-linecap="round"><path d="M28 172a47 47 0 0 0 94 0M75 219v62M38 288h74"/></g>
+        <rect x="46" y="76" width="58" height="118" rx="29" fill="#ffd23f"/><path d="M89 82a29 29 0 0 1 15 23v60a29 29 0 0 1-15 23z" fill="#f2ac13"/>
+      </svg>
+      <div class="gap" id="gap"><output id="far"></output></div>
+      <svg id="person" class="person" viewBox="0 0 230 300" aria-hidden="true">
+        <path d="M150 300V190q0-22 22-22h22q22 0 22 22v110z" fill="#04302c"/>
+        <path d="M28 300c0-82 34-122 88-122s88 40 88 122z" fill="#ff8f7a"/><path d="M130 179c46 8 74 46 74 121h-46c0-60-8-98-28-121z" fill="#e06a58"/>
+        <path d="M96 150h46v36q-23 22-46 0z" fill="#d99a72"/>
+        <path d="M66 92c0-34 22-56 54-56s54 24 54 58-22 66-54 66c-22 0-40-10-48-28l-14-4q-6-2-3-8z" fill="#f3b88f"/>
+        <path d="M74 66c8-32 34-46 60-42 34 4 52 32 48 66-2 20-10 36-20 46-2-22-8-38-20-48-22 0-46-6-68-22z" fill="#2b1a17"/>
+        <circle cx="90" cy="92" r="5" fill="#2b1a17"/><path id="mouth" d="M78 133q8 6 16 2" fill="none" stroke="#2b1a17" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+  <div class="board">
+    <label for="distance">Distance from the microphone. Drag the person, or use this slider.</label>
+    <input type="range" id="distance" min="0" max="100" value="12">
+    <div class="waves">
+      <div><h3>What the microphone picks up</h3><canvas id="raw"></canvas></div>
+      <div><h3>What callers hear</h3><canvas id="out"></canvas></div>
+    </div>
+    <div class="switches" role="group" aria-label="Settings">
+      <button id="volume" aria-pressed="true"><i></i>Automatic Volume</button>
+      <button id="noise" aria-pressed="true"><i></i>Noise Reduction</button>
+      <button id="echo" aria-pressed="true"><i></i>Echo Cancellation</button>
+    </div>
+    <p class="say" id="say" role="status"></p>
+    <p class="fine">Yellow is you, grey is room noise, coral is the caller coming out of your speaker. This is an illustration, not a recording.</p>
+  </div>
+</header>
+
+<main>
+  <section class="facts" id="facts">
+    <h2>Made for a microphone that just stands on the desk.</h2>
+    <dl>
+      <dt>Loud without leaning in</dt>
+      <dd>Automatic Volume brings you to the same level near and far, a few seconds after you move. Prefer a fixed setting? Use the slider, up to 40 dB. A limiter keeps loud moments from distorting.</dd>
+      <dt>Quiet without cutting out</dt>
+      <dd>DeepFilterNet 3, a neural network made for speech, lowers noise by up to 30 dB. It leaves a faint, even background on purpose, so your sentences don’t open and close like a door.</dd>
+      <dt>Speakers without the echo</dt>
+      <dd>MicBoost knows what your Mac is playing and removes it from the microphone, with the same kind of echo canceller Chrome uses. It copes with the long delay of Bluetooth speakers.</dd>
+      <dt>Nothing leaves your Mac</dt>
+      <dd>There is no account, no network connection and no recording. Sound is processed in memory, with a delay of 40 ms.</dd>
+      <dt>What it can’t do</dt>
+      <dd>If you and a caller talk at once through a speaker, your voice gets quieter. Short bursts of echo can remain. It can’t remove the sound of a large, empty room, and most Bluetooth headset microphones aren’t supported.</dd>
+    </dl>
+  </section>
+
+  <section class="install" id="install">
+    <img src="icon.png" width="160" height="160" alt="MicBoost app icon">
+    <h2>Set it up once.</h2>
+    <ol>
+      <li><h3>Install VB-CABLE</h3><p>The free <a href="https://vb-audio.com/Cable/">virtual audio device</a> that carries your voice from MicBoost to the meeting.</p></li>
+      <li><h3>Open MicBoost</h3><p>Move it to Applications. It isn’t notarized by Apple, so macOS blocks it once: open System Settings, then Privacy &amp; Security, and click Open Anyway.</p></li>
+      <li><h3>Grant two permissions</h3><p>Microphone, to hear you, and System Audio Recording, to know what to remove as echo.</p></li>
+      <li><h3>Pick VB-Cable</h3><p>Choose your microphone in the MicBoost menu, then select VB-Cable as the microphone in your meeting app.</p></li>
+    </ol>
+    <a class="get" href="https://github.com/liangzr/MicBoost/releases/latest/download/MicBoost.zip">Download for Mac</a>
+    <p class="src">Rather check it first? <a href="https://github.com/liangzr/MicBoost#build-from-source">Build it from source</a>.</p>
+    <footer>
+      <p>Made by <a href="https://github.com/liangzr">Jory Liang</a>. Not affiliated with VB-Audio.</p>
+      <a href="https://github.com/liangzr/MicBoost">Source code</a>
+      <a href="https://github.com/liangzr/MicBoost/issues">Report a problem</a>
+      <a href="https://github.com/liangzr/MicBoost/blob/main/LICENSE">MIT license</a>
+    </footer>
+  </section>
+</main>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const slider = $('distance'), floor = $('floor'), person = $('person'), mic = $('mic'), gap = $('gap');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const on = id => $(id).getAttribute('aria-pressed') === 'true';
+  // 10 cm to 1.5 m
+  const metres = () => .1 + 1.4 * slider.value / 100;
+  let gain = null;
+
+  function place() {
+    const start = mic.getBoundingClientRect().width * .8, room = floor.clientWidth - start - person.getBoundingClientRect().width;
+    const x = start + Math.max(0, room) * slider.value / 100;
+    person.style.transform = `translateX(${x}px)`;
+    const wide = x - start;
+    gap.style.left = `${start}px`;
+    gap.style.width = `${wide + person.getBoundingClientRect().width * .2}px`;
+    const m = metres();
+    $('far').textContent = m < 1 ? `${Math.round(m * 100)} cm` : `${m.toFixed(1)} m`;
+    slider.setAttribute('aria-valuetext', $('far').textContent);
+    const quiet = m > .6;
+    $('say').textContent = !on('noise') ? 'Turning you up turns up the room as well. Noise Reduction takes it out first.'
+      : !on('echo') ? 'With speakers, the caller’s own voice comes back to them. Echo Cancellation removes it.'
+      : !on('volume') ? (quiet ? 'The same boost everywhere: fine up close, too quiet from here.' : 'A fixed boost works as long as you stay put.')
+      : quiet ? 'You are far away, and callers hear you about as loud as up close.' : 'Up close the microphone does fine on its own. Now move back.';
+  }
+
+  // Steady pseudo-random numbers, so the picture does not flicker.
+  const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  const phrase = (n, seed) => Math.max(0, Math.sin(n / 7 + seed) + .55 * Math.sin(n / 2.3 + seed * 3)) / 1.5;
+  const you = n => (n % 90 + 90) % 90 < 58 ? phrase(n, 1) * (.55 + .45 * hash(n)) : 0;
+  const caller = n => (n % 90 + 90) % 90 > 62 ? phrase(n, 5) * (.5 + .5 * hash(n + .5)) + .12 : 0;
+
+  function draw(canvas, voice, noise, echo, shift) {
+    const ratio = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight, step = 9;
+    if (canvas.width !== Math.round(w * ratio)) { canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); }
+    const c = canvas.getContext('2d');
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    c.clearRect(0, 0, w, h);
+    c.lineCap = 'round';
+    c.lineWidth = 5;
+    const first = Math.floor(shift);
+    for (let i = 0; i * step < w + step; i++) {
+      const n = first + i, x = (i - (shift - first)) * step + 3;
+      const a = you(n) * voice, b = (.6 + .4 * hash(n + .25)) * noise, e = caller(n) * echo;
+      const top = Math.max(a, b, e), size = Math.max(1, Math.min(1, top) * (h - 8));
+      c.strokeStyle = top === e && e > .02 ? '#ff8f7a' : top === a && a > .02 ? '#ffd23f' : '#8fa9a4';
+      c.beginPath();
+      c.moveTo(x, (h - size) / 2);
+      c.lineTo(x, (h + size) / 2);
+      c.stroke();
+    }
+  }
+
+  let last = 0, shift = 0;
+  function frame(time) {
+    const dt = Math.min(.05, (time - last) / 1000 || 0);
+    last = time;
+    if (!still.matches) shift += dt * 14;
+    const level = .62 * Math.min(1, .18 / metres()) + .02, want = on('volume') ? .85 / level : 2.4;
+    // Down at once, up over a moment, like the app.
+    gain = gain === null || still.matches ? want : gain + (want - gain) * Math.min(1, dt * (want < gain ? 12 : 1.6));
+    draw($('raw'), level, .035, .2, shift);
+    draw($('out'), level * gain, on('noise') ? .012 : .035 * gain, on('echo') ? 0 : .2 * gain, shift);
+    if (!still.matches) requestAnimationFrame(frame);
+  }
+  const refresh = () => { place(); if (still.matches) frame(0); };
+
+  slider.addEventListener('input', refresh);
+  for (const id of ['volume', 'noise', 'echo']) $(id).addEventListener('click', () => { $(id).setAttribute('aria-pressed', !on(id)); refresh(); });
+  person.addEventListener('pointerdown', down => {
+    const from = down.clientX, value = +slider.value;
+    const room = floor.clientWidth - mic.getBoundingClientRect().width * .8 - person.getBoundingClientRect().width;
+    person.setPointerCapture(down.pointerId);
+    person.classList.add('held');
+    const move = event => { slider.value = value + (event.clientX - from) / room * 100; refresh(); };
+    person.addEventListener('pointermove', move);
+    person.addEventListener('lostpointercapture', () => { person.removeEventListener('pointermove', move); person.classList.remove('held'); }, { once: true });
+  });
+  new ResizeObserver(refresh).observe(floor);
+  slider.value = 62;
+  refresh();
+  if (!still.matches) requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
